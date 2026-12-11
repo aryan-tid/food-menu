@@ -1327,6 +1327,10 @@ class RazorpayIntegrationTests(TestCase):
             self.assertEqual(res.status_code, 200)
             self.assertTrue(res.json()['success'])
             self.assertEqual(res.json()['payment_id'], rzp_payment_id)
+            self.assertEqual(
+                res.json()['redirect_url'],
+                reverse('orders:session_live_detail', args=[self.session.id])
+            )
 
             self.order.refresh_from_db()
             self.session.refresh_from_db()
@@ -1336,6 +1340,44 @@ class RazorpayIntegrationTests(TestCase):
             self.assertEqual(self.order.status, Order.STATUS_COMPLETED)
             self.assertFalse(self.session.is_active)
             self.assertFalse(self.table.is_locked)
+
+    def test_razorpay_verify_payment_valid_signature_order_redirects_to_order_live(self):
+        """Valid HMAC-SHA256 signature for an order redirects to the order page, not the receipt."""
+        rzp_order_id = 'order_validOrd99'
+        rzp_payment_id = 'pay_validOrd99'
+        msg = f"{rzp_order_id}|{rzp_payment_id}"
+        valid_signature = hmac.new(settings.RAZORPAY_KEY_SECRET.encode('utf-8'), msg.encode('utf-8'), hashlib.sha256).hexdigest()
+
+        with mock.patch('razorpay.Client') as mock_client_cls:
+            mock_client = mock.MagicMock()
+            mock_client.utility.verify_payment_signature.return_value = True
+            mock_client_cls.return_value = mock_client
+
+            res = self.client.post(reverse('orders:api_verify_payment'), data=json.dumps({
+                'order_id': self.order.id,
+                'razorpay_order_id': rzp_order_id,
+                'razorpay_payment_id': rzp_payment_id,
+                'razorpay_signature': valid_signature
+            }), content_type='application/json')
+
+            self.assertEqual(res.status_code, 200)
+            self.assertTrue(res.json()['success'])
+            self.assertEqual(
+                res.json()['redirect_url'],
+                reverse('orders:order_live', args=[self.order.id])
+            )
+
+    def test_receipt_templates_include_back_exit_fallback(self):
+        """Receipt pages include handleExitReceipt with safe fallback URLs."""
+        res_order = self.client.get(reverse('orders:order_invoice', args=[self.order.id]))
+        self.assertEqual(res_order.status_code, 200)
+        self.assertContains(res_order, 'handleExitReceipt()')
+        self.assertContains(res_order, reverse('orders:order_live', args=[self.order.id]))
+
+        res_sess = self.client.get(reverse('orders:session_invoice', args=[self.session.id]))
+        self.assertEqual(res_sess.status_code, 200)
+        self.assertContains(res_sess, 'handleExitReceipt()')
+        self.assertContains(res_sess, reverse('orders:session_live_detail', args=[self.session.id]))
 
 
 

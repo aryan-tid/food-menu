@@ -105,13 +105,37 @@
         </div>
 
         <div class="no-print d-flex gap-2">
-            <button onclick="window.print()" class="btn btn-dark w-100 btn-sm">
+            <button type="button" onclick="window.print()" class="btn btn-dark w-100 btn-sm">
                 Print Receipt
             </button>
-            <button onclick="window.close()" class="btn btn-outline-secondary w-100 btn-sm">
-                Close
+            <button type="button" onclick="handleExitReceipt()" class="btn btn-outline-secondary w-100 btn-sm">
+                Back / Close
             </button>
         </div>
     </div>
+    <script>
+        function handleExitReceipt() {
+            const fallbackUrl = "{% url 'orders:order_live' order.id %}";
+            const ref = document.referrer || "";
+            const isSameOriginRef = ref.startsWith(window.location.origin);
+            const isFromPayment = ref.includes("/payment/");
+
+            if (window.history.length > 1 && isSameOriginRef && !isFromPayment) {
+                window.history.back();
+                return;
+            }
+
+            window.close();
+            setTimeout(function () {
+                if (!window.closed) {
+                    if (isSameOriginRef && !isFromPayment && ref !== window.location.href) {
+                        window.location.href = ref;
+                    } else {
+                        window.location.href = fallbackUrl;
+                    }
+                }
+            }, 150);
+        }
+    </script>
 </body>
 </html>

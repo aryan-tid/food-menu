@@ -1155,7 +1155,7 @@ def razorpay_verify_payment_view(request):
                 session_obj.end_session()
 
             messages.success(request, f"Payment of ₹{session_obj.total_spent} verified successfully via Razorpay! Ref: {payment_id}")
-            redirect_url = reverse('orders:session_invoice', args=[session_obj.id])
+            redirect_url = reverse('orders:session_live_detail', args=[session_obj.id])
         except DiningSession.DoesNotExist:
             return JsonResponse({'success': False, 'error': f'Dining Session #{session_id} not found.'}, status=404)
 
@@ -1194,7 +1194,7 @@ def razorpay_verify_payment_view(request):
                     ord_obj.table.release_lock()
 
             messages.success(request, f"Payment of ₹{ord_obj.total_amount} verified successfully via Razorpay! Ref: {payment_id}")
-            redirect_url = reverse('orders:order_invoice', args=[ord_obj.id])
+            redirect_url = reverse('orders:order_live', args=[ord_obj.id])
         except Order.DoesNotExist:
             return JsonResponse({'success': False, 'error': f'Order #{internal_order_id} not found.'}, status=404)
 

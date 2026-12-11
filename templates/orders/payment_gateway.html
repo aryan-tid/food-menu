@@ -189,7 +189,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             if (verifyRes.ok && verifyData.success) {
                                 payBtn.className = "btn btn-lg btn-success w-100 py-3 rounded-3 fw-bold text-white shadow d-flex align-items-center justify-content-center gap-2";
                                 payBtn.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Payment Verified! Redirecting...';
-                                window.location.href = verifyData.redirect_url || "{% url 'orders:order_invoice' order.id %}";
+                                window.location.href = verifyData.redirect_url || "{% url 'orders:order_live' order.id %}";
                             } else {
                                 throw new Error(verifyData.error || 'Payment signature verification failed.');
                             }
